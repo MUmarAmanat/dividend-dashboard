@@ -1,0 +1,149 @@
+{
+  "dataDate": "2026-12-13",
+  "settings": {
+    "holdsMonths": [3, 6, 12],
+    "scenariosPct": [-10, -5, 0, 5, 10],
+    "feePerSidePct": 0.16,
+    "dfmFlatFeeAed": 10.5,
+    "custodyPctYear": 0.105,
+    "minOrderAed": 5000,
+    "budgetAed": 40000,
+    "monthlyIncomeTargetAed": 250
+  },
+  "stocks": [
+    {
+      "plan": "Plan A",
+      "name": "ADNOC Gas",
+      "exchange": "ADX",
+      "bid": 3.60,
+      "ask": 3.61,
+      "open": 3.58,
+      "dayLow": 3.57,
+      "dayHigh": 3.63,
+      "limitPrice": null,
+      "shares": 2770,
+      "amountAed": null,
+      "buyDate": "2026-12-15",
+      "targetSellPrice": null,
+      "weight": 1,
+      "dividends": [
+        { "exDate": "2027-03-25", "payDate": "2027-04-14", "amount": 0.04725 },
+        { "exDate": "2027-09-23", "payDate": "2027-10-13", "amount": 0.04725 }
+      ]
+    },
+    {
+      "plan": "Plan A",
+      "name": "Emaar Properties",
+      "exchange": "DFM",
+      "bid": 14.95,
+      "ask": 15.00,
+      "open": 14.90,
+      "dayLow": 14.85,
+      "dayHigh": 15.10,
+      "limitPrice": null,
+      "shares": 667,
+      "amountAed": null,
+      "buyDate": "2026-12-15",
+      "targetSellPrice": null,
+      "weight": 1,
+      "dividends": [
+        { "exDate": "2027-04-20", "payDate": "2027-05-05", "amount": 1.00 }
+      ]
+    },
+    {
+      "plan": "Plan A",
+      "name": "Dubai Islamic Bank",
+      "exchange": "DFM",
+      "bid": 8.98,
+      "ask": 9.00,
+      "open": 8.95,
+      "dayLow": 8.92,
+      "dayHigh": 9.04,
+      "limitPrice": null,
+      "shares": 1111,
+      "amountAed": null,
+      "buyDate": "2026-12-15",
+      "targetSellPrice": null,
+      "weight": 1,
+      "dividends": [
+        { "exDate": "2027-03-18", "payDate": "2027-04-01", "amount": 0.498 }
+      ]
+    },
+    {
+      "plan": "Plan A",
+      "name": "Aldar Properties",
+      "exchange": "ADX",
+      "bid": 7.48,
+      "ask": 7.50,
+      "open": 7.52,
+      "dayLow": 7.45,
+      "dayHigh": 7.55,
+      "limitPrice": null,
+      "shares": 1332,
+      "amountAed": null,
+      "buyDate": "2026-12-15",
+      "targetSellPrice": null,
+      "weight": 1,
+      "dividends": [
+        { "exDate": "2027-04-08", "payDate": "2027-04-22", "amount": 0.19 },
+        { "exDate": "2027-10-07", "payDate": "2027-10-21", "amount": 0.19 }
+      ]
+    },
+    {
+      "plan": "Plan B",
+      "name": "Emirates NBD",
+      "exchange": "DFM",
+      "bid": 21.40,
+      "ask": 21.50,
+      "open": 21.30,
+      "dayLow": 21.20,
+      "dayHigh": 21.70,
+      "limitPrice": 21.45,
+      "shares": null,
+      "amountAed": 15000,
+      "buyDate": "2026-12-15",
+      "targetSellPrice": null,
+      "weight": 2,
+      "dividends": [
+        { "exDate": "2027-03-04", "payDate": "2027-03-18", "amount": 1.00 }
+      ]
+    },
+    {
+      "plan": "Plan B",
+      "name": "ADNOC Drilling",
+      "exchange": "ADX",
+      "bid": 5.40,
+      "ask": 5.42,
+      "open": 5.39,
+      "dayLow": 5.36,
+      "dayHigh": 5.45,
+      "limitPrice": null,
+      "shares": 1850,
+      "amountAed": null,
+      "buyDate": "2026-12-15",
+      "targetSellPrice": 5.90,
+      "weight": 1,
+      "dividends": [
+        { "exDate": "2027-04-15", "payDate": "2027-04-29", "amount": 0.0904 },
+        { "exDate": "2027-10-14", "payDate": "2027-10-28", "amount": 0.0904 }
+      ]
+    },
+    {
+      "plan": "Plan B",
+      "name": "Emirates REIT",
+      "exchange": "NASDAQ_DUBAI",
+      "bid": 0.55,
+      "ask": 0.56,
+      "open": 0.55,
+      "dayLow": 0.54,
+      "dayHigh": 0.57,
+      "limitPrice": null,
+      "shares": 9000,
+      "amountAed": null,
+      "buyDate": "2026-12-15",
+      "targetSellPrice": null,
+      "weight": 1,
+      "dividends": []
+    }
+  ]
+}

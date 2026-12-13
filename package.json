@@ -1,0 +1,14 @@
+{
+  "name": "uae-dividend-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static UAE dividend decision dashboard for GitHub Pages",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/calc.test.js",
+    "serve": "npx --yes http-server -c-1 -p 8080 ."
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

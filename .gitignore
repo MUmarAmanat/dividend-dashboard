@@ -1,1 +1,59 @@
+# Commit only the site and its tests:
+#   index.html, config.json, css/, js/, data/holdings.json (sample data only),
+#   tests/, package.json, README.md, .nojekyll, .github/, .gitignore
+
+# Local Claude Code settings and notes
 /.claude
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+secrets.*
+credentials*.json
+*.secret
+.npmrc
+
+# Your real holdings: keep them out of a public repo (README, DP-4).
+# Save exports with one of these names and they will never be committed.
+/holdings.json
+/holdings.csv
+data/*.private.json
+data/*private*.csv
+my-holdings*.json
+my-holdings*.csv
+holdings-*.json
+holdings-*.csv
+results_*.csv
+*.local.json
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+
+# Build / test output
+_site/
+dist/
+coverage/
+*.log
+
+# Editors and OS files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

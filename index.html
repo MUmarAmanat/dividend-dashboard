@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>UAE Dividend Decision Dashboard</title>
+  <script src="js/shell.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to dashboard</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <div>
+        <h1>UAE Dividend Decision Dashboard</h1>
+        <p class="sub">Profit or loss after fees and dividends, for DFM / ADX / Nasdaq Dubai and PSX (Pakistan) buys. <span id="data-date"></span></p>
+      </div>
+      <div class="actions no-print" role="toolbar" aria-label="Data actions">
+        <a class="btn btn-primary" href="#quick-add" id="jump-add">+ Add stock</a>
+        <label class="btn">Upload JSON / CSV
+          <input id="upload-input" class="visually-hidden" type="file" accept=".json,.csv,application/json,text/csv">
+        </label>
+        <button type="button" class="btn" id="export-json">Download holdings.json</button>
+        <button type="button" class="btn" id="export-csv">Download results CSV</button>
+        <button type="button" class="btn" id="print-btn">Print</button>
+        <button type="button" class="btn btn-danger" id="reset-btn">Reset to defaults</button>
+      </div>
+    </div>
+    <div class="wrap tab-row no-print">
+      <div class="tabs" role="tablist" aria-label="Sections">
+        <button type="button" role="tab" class="tab" id="tab-dashboard" aria-controls="panel-dashboard" aria-selected="true">Dashboard</button>
+        <button type="button" role="tab" class="tab" id="tab-guide" aria-controls="panel-guide" aria-selected="false" tabindex="-1">Guide</button>
+      </div>
+      <button type="button" class="btn theme-btn" id="theme-toggle" aria-pressed="false"><span class="theme-icon" aria-hidden="true">☀</span> <span class="theme-text">Dark mode</span></button>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+   <div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard">
+    <div id="not-started" class="panel error-panel">
+      <h2>The dashboard did not start</h2>
+      <p>If you opened <code>index.html</code> by double-clicking it, the browser blocks the app. Open it through a web address instead:</p>
+      <ul>
+        <li>On your computer: run <code>npm run serve</code> in the project folder, then open <code>http://localhost:8080</code>.</li>
+        <li>Or open the GitHub Pages link: <code>https://&lt;username&gt;.github.io/&lt;repo&gt;/</code>.</li>
+      </ul>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <section class="panel no-print" id="holdings" aria-labelledby="holdings-title">
+      <div class="panel-head">
+        <h2 id="holdings-title">Your stocks</h2>
+      </div>
+      <form id="quick-add" class="quick-add" novalidate aria-labelledby="quick-add-title">
+        <h3 id="quick-add-title">Add a stock</h3>
+        <div class="quick-grid">
+          <label>Plan * <input type="text" name="plan" maxlength="60" list="plan-list" placeholder="Plan A"></label>
+          <label>Stock name * <input type="text" name="name" maxlength="60" placeholder="Emirates NBD"></label>
+          <label>Exchange * <select name="exchange"></select></label>
+          <label>Ask price (AED) * <input type="number" name="ask" step="any" min="0" placeholder="21.50"></label>
+          <label>Bid price (AED) <input type="number" name="bid" step="any" min="0" placeholder="same as ask"></label>
+          <label>Shares <input type="number" name="shares" step="1" min="0" placeholder="700"></label>
+          <label>or Amount (AED) <input type="number" name="amountAed" step="any" min="0" placeholder="15000"></label>
+          <label>Buy date * <input type="date" name="buyDate"></label>
+          <label>Dividend / share (AED) <input type="number" name="divAmount" step="any" min="0" placeholder="optional"></label>
+          <label>Dividend ex-date <input type="date" name="divExDate"></label>
+        </div>
+        <ul class="field-errors" id="quick-errors" aria-live="assertive"></ul>
+        <div class="quick-actions">
+          <button type="submit" class="btn btn-primary">Add stock</button>
+          <button type="button" class="btn" id="add-stock">More fields…</button>
+          <span class="hint">Fill in shares <em>or</em> amount. Use “More fields…” for open/day range, limit, target price and several dividends.</span>
+        </div>
+      </form>
+      <div class="table-scroll"><table class="data-table" id="holdings-table"></table></div>
+    </section>
+    <section id="error-panel" class="panel error-panel" hidden aria-labelledby="error-title">
+      <h2 id="error-title">Fix these inputs to see results</h2>
+      <p>Calculation is paused until every required field is valid.</p>
+      <ul id="error-list"></ul>
+    </section>
+
+    <section class="panel controls" aria-label="Scenario controls">
+      <div class="control-group">
+        <span class="control-label" id="plan-label">Plan</span>
+        <div class="toggle-row" id="plan-toggles" role="group" aria-labelledby="plan-label"></div>
+      </div>
+      <div class="control-group">
+        <span class="control-label" id="hold-label">Sell after</span>
+        <div class="toggle-row" id="hold-toggles" role="group" aria-labelledby="hold-label"></div>
+      </div>
+      <div class="control-group">
+        <span class="control-label" id="scenario-label">Price change</span>
+        <div class="toggle-row" id="scenario-toggles" role="group" aria-labelledby="scenario-label"></div>
+      </div>
+    </section>
+
+    <div id="results">
+      <p class="headline" id="headline" aria-live="polite"></p>
+
+      <section class="kpis" aria-label="Key figures">
+        <div class="kpi"><span class="kpi-label">You pay</span><span class="kpi-value" id="kpi-pay"></span><span class="kpi-note" id="kpi-pay-note"></span></div>
+        <div class="kpi"><span class="kpi-label">Dividends received</span><span class="kpi-value" id="kpi-div"></span><span class="kpi-note" id="kpi-div-note"></span></div>
+        <div class="kpi"><span class="kpi-label">You get back</span><span class="kpi-value" id="kpi-back"></span><span class="kpi-note" id="kpi-back-note"></span></div>
+        <div class="kpi"><span class="kpi-label">Result</span><span class="kpi-value" id="kpi-result"></span><span class="kpi-note" id="kpi-result-note"></span></div>
+      </section>
+
+      <section class="panel" aria-labelledby="matrix-title">
+        <h2 id="matrix-title">Decision matrix</h2>
+        <p class="hint">Plan result for each hold (rows) and price change (columns). Select a cell to load that scenario.</p>
+        <div class="table-scroll"><table class="matrix" id="matrix"></table></div>
+      </section>
+
+      <div class="grid-2">
+        <section class="panel" aria-labelledby="chart-title">
+          <h2 id="chart-title">Profit / loss per stock</h2>
+          <div id="bar-chart" class="chart"></div>
+        </section>
+        <section class="panel" aria-labelledby="orders-title">
+          <h2 id="orders-title">Order check</h2>
+          <div id="order-cards" class="order-cards"></div>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="table-title">
+        <h2 id="table-title">Per-stock results</h2>
+        <div class="table-scroll"><table class="data-table" id="stock-table"></table></div>
+      </section>
+
+      <section class="panel" aria-labelledby="timeline-title">
+        <h2 id="timeline-title">Dividend timeline</h2>
+        <p class="hint">Shaded band = hold window. Filled markers count toward the result; hollow ones fall outside the window.</p>
+        <div id="timeline" class="chart"></div>
+      </section>
+
+      <div class="grid-2">
+        <section class="panel" aria-labelledby="budget-title">
+          <h2 id="budget-title">Budget split</h2>
+          <p class="hint" id="budget-hint"></p>
+          <div class="table-scroll"><table class="data-table" id="budget-table"></table></div>
+          <p class="warn" id="budget-warning" hidden></p>
+        </section>
+        <section class="panel" aria-labelledby="income-title">
+          <h2 id="income-title">Income target</h2>
+          <p class="hint" id="income-hint"></p>
+          <div class="table-scroll"><table class="data-table" id="income-table"></table></div>
+        </section>
+      </div>
+    </div>
+
+    <details class="panel no-print" id="settings-panel">
+      <summary><h2>Settings</h2></summary>
+      <form id="settings-form" novalidate>
+        <fieldset>
+          <legend data-help="holds">Holding periods (months)</legend>
+          <div class="check-row" id="hold-options"></div>
+        </fieldset>
+        <div class="form-grid">
+          <label>Price-change scenarios (%)
+            <input type="text" name="scenariosPct" inputmode="text" aria-describedby="scen-help">
+            <small id="scen-help">Comma-separated, e.g. -10, -5, 0, 5, 10</small>
+          </label>
+          <label>Fee per side (%) incl. VAT <input type="number" name="feePerSidePct" step="any" min="0"></label>
+          <label>DFM flat fee per trade (AED) <input type="number" name="dfmFlatFeeAed" step="any" min="0"></label>
+          <label>Custody fee (% per year) <input type="number" name="custodyPctYear" step="any" min="0"></label>
+          <label>Minimum order per stock (AED) <input type="number" name="minOrderAed" step="any" min="0"></label>
+          <label>Total budget (AED) <input type="number" name="budgetAed" step="any" min="0"></label>
+          <label>Monthly income target (AED, optional) <input type="number" name="monthlyIncomeTargetAed" step="any" min="0"></label>
+          <label>Data date (optional) <input type="date" name="dataDate"></label>
+        </div>
+        <fieldset class="psx-settings">
+          <legend data-help="psx">Pakistan Stock Exchange (PSX)</legend>
+          <div class="form-grid">
+            <label>PKR per 1 AED <input type="number" name="pkrPerAed" step="any" min="0"></label>
+            <label>PSX fee per side (%) <input type="number" name="psxFeePerSidePct" step="any" min="0"></label>
+            <label>PSX custody fee (% per year) <input type="number" name="psxCustodyPctYear" step="any" min="0"></label>
+            <label>Dividend tax (%) <input type="number" name="psxDividendTaxPct" step="any" min="0" max="100"></label>
+            <label>Capital gains tax (%) <input type="number" name="psxCgtPct" step="any" min="0" max="100"></label>
+            <label>PSX minimum order (AED) <input type="number" name="psxMinOrderAed" step="any" min="0"></label>
+          </div>
+        </fieldset>
+        <ul class="field-errors" id="settings-errors"></ul>
+      </form>
+    </details>
+
+    <details class="panel" id="assumptions">
+      <summary><h2>Assumptions</h2></summary>
+      <ul id="assumption-list"></ul>
+      <p><strong>This isn't financial advice.</strong></p>
+    </details>
+   </div>
+
+   <div id="panel-guide" class="guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+    <section class="panel">
+      <h2>How to use this dashboard</h2>
+      <p>This page answers one question: <strong>if I buy these stocks now and sell later, do I end up with a profit or a loss after fees and dividends?</strong> Everything is calculated in your browser. Nothing you type is sent anywhere.</p>
+      <ol class="guide-toc">
+        <li><a href="#g-quick">Quick start (2 minutes)</a></li>
+        <li><a href="#g-plans">Plans: creating Plan A, Plan B…</a></li>
+        <li><a href="#g-add">Adding a stock</a></li>
+        <li><a href="#g-edit">Editing and deleting stocks</a></li>
+        <li><a href="#g-dividends">Entering dividends</a></li>
+        <li><a href="#g-read">Reading the results</a></li>
+        <li><a href="#g-settings">Changing fees and settings</a></li>
+        <li><a href="#g-psx">Pakistan stocks (PSX)</a></li>
+        <li><a href="#g-save">Saving, backup and moving devices</a></li>
+        <li><a href="#g-terms">Words used on this page</a></li>
+      </ol>
+    </section>
+
+    <section class="panel" id="g-quick">
+      <h2>1. Quick start</h2>
+      <ol>
+        <li>The page opens with <strong>sample stocks</strong> (Plan A and Plan B). Their prices are made up. They are only there so you can see how things work.</li>
+        <li>On the <a href="#holdings" data-goto="dashboard">Dashboard</a>, click <strong>Delete</strong> on the sample stocks you don't want.</li>
+        <li>In <strong>Add a stock</strong>, type a plan name (e.g. <code>Plan A</code>), the stock name, exchange, ask price, shares and buy date, then click <strong>Add stock</strong>.</li>
+        <li>Use the <strong>Plan</strong>, <strong>Sell after</strong> and <strong>Price change</strong> buttons to try different scenarios.</li>
+        <li>Read the green <span class="pill profit">PROFIT</span> or red <span class="pill loss">LOSS</span> label in the <strong>Result</strong> card and the decision matrix.</li>
+      </ol>
+      <p class="hint">Tip: every input has a small <span class="help-btn demo" aria-hidden="true">?</span> button. Hover, tap or focus it to see what the field means.</p>
+    </section>
+
+    <section class="panel" id="g-plans">
+      <h2>2. Plans: creating Plan A, Plan B…</h2>
+      <p>A <strong>plan</strong> is a named group of stocks you are thinking of buying together. Plans let you compare different ways of spending your budget.</p>
+      <h3>Create Plan A</h3>
+      <ol>
+        <li>In <strong>Add a stock</strong>, type <code>Plan A</code> in the <strong>Plan</strong> field.</li>
+        <li>Fill in the first stock and click <strong>Add stock</strong>. A <strong>Plan A</strong> button appears in the Plan controls.</li>
+        <li>The Plan field keeps <code>Plan A</code>, so just enter the next stock and click <strong>Add stock</strong> again. Repeat for every stock in this plan.</li>
+      </ol>
+      <h3>Create Plan B</h3>
+      <ol>
+        <li>Change the Plan field to <code>Plan B</code>. You can pick an existing name from the drop-down suggestions or type a new one.</li>
+        <li>Add the stocks for this plan the same way. A <strong>Plan B</strong> button appears.</li>
+      </ol>
+      <h3>Compare plans</h3>
+      <ul>
+        <li>Click <strong>Plan A</strong> or <strong>Plan B</strong> in the controls. All cards, the matrix, table and charts switch to that plan's total.</li>
+        <li>You can name plans anything: <code>Banks</code>, <code>High dividend</code>, <code>Safe</code>.</li>
+        <li>To move a stock to another plan, click <strong>Edit</strong> and change its Plan name.</li>
+        <li>A plan disappears automatically when it has no stocks left.</li>
+        <li>The same company can appear in two plans (e.g. 500 shares in Plan A and 1,000 in Plan B). Add it once for each plan.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="g-add">
+      <h2>3. Adding a stock</h2>
+      <p>Use the <strong>Add a stock</strong> form at the top of the <a href="#holdings" data-goto="dashboard">Dashboard</a>. Fields marked * are required.</p>
+      <table class="data-table guide-table">
+        <thead><tr><th scope="col">Field</th><th scope="col">What to enter</th></tr></thead>
+        <tbody>
+          <tr><td>Plan *</td><td>Group name, e.g. Plan A</td></tr>
+          <tr><td>Stock name *</td><td>e.g. Emirates NBD</td></tr>
+          <tr><td>Exchange *</td><td>DFM, ADX, Nasdaq Dubai or PSX (Pakistan). DFM adds a flat fee per trade; PSX prices are in PKR.</td></tr>
+          <tr><td>Ask price *</td><td>The price you'd pay to buy now (from your broker app's order screen)</td></tr>
+          <tr><td>Bid price</td><td>The price buyers offer now. Leave it empty to use the ask.</td></tr>
+          <tr><td>Shares <em>or</em> Amount</td><td>Fill one: number of shares, or AED to invest. The amount is turned into whole shares (converted to rupees first for PSX).</td></tr>
+          <tr><td>Buy date *</td><td>The day you plan to buy</td></tr>
+          <tr><td>Dividend + ex-date</td><td>Optional: one expected dividend payment</td></tr>
+        </tbody>
+      </table>
+      <p>Click <strong>More fields…</strong> for extra details: open price, day low/high, limit price, target sell price, budget weight and several dividends. What you already typed is copied into that form.</p>
+      <p>If something is wrong (e.g. ask lower than bid, or an order under the minimum), the field turns red and a message explains why. The stock is not added until it is fixed.</p>
+    </section>
+
+    <section class="panel" id="g-edit">
+      <h2>4. Editing and deleting stocks</h2>
+      <ul>
+        <li><strong>Edit</strong>: click Edit on the stock's row in <em>Your stocks</em>, change anything, click <strong>Save</strong>.</li>
+        <li><strong>Delete</strong>: click the red Delete button and confirm. A delete can't be undone.</li>
+        <li><strong>Start over</strong>: <em>Reset to defaults</em> (top of page) brings back the sample data and erases your stocks.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="g-dividends">
+      <h2>5. Entering dividends</h2>
+      <ul>
+        <li>Each dividend payment is one row: <strong>ex-date</strong>, <strong>pay date</strong> and <strong>AED per share</strong>. Add as many rows as the company pays (e.g. two for twice a year) through <em>Edit</em> or <em>More fields…</em>.</li>
+        <li>A dividend counts only if its <strong>ex-date</strong> is after your buy date and on or before your sell date. This is why a short hold often shows no dividends.</li>
+        <li>Have a yield in % instead? Convert it: price × yield ÷ number of payments. For example, 10.00 × 5% ÷ 2 = 0.25 per payment.</li>
+        <li>Find past dividends on the DFM / ADX websites or the company's investor-relations page. Last year's amounts are a reasonable estimate.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="g-read">
+      <h2>6. Reading the results</h2>
+      <dl class="guide-dl">
+        <dt>Controls</dt><dd><strong>Plan</strong> picks the group, <strong>Sell after</strong> the holding period, and <strong>Price change</strong> what the price does by then. <strong>Target</strong> appears if a stock has a target sell price.</dd>
+        <dt>Headline and cards</dt><dd>The answer in one sentence, plus <em>You pay</em> (cost + buy fees), <em>Dividends received</em>, <em>You get back</em> (sale − sell fees − custody + dividends) and the <em>Result</em>.</dd>
+        <dt>Decision matrix</dt><dd>Every hold × price-change combination at once. Click a cell to load it. This shows how long you need to hold for dividends to cover the fees.</dd>
+        <dt>Profit / loss per stock</dt><dd>Bars to the right are profit, to the left loss. Hover or tab to a bar for details.</dd>
+        <dt>Order check</dt><dd>Check before you place the order. <em>Spread</em>: gap between bid and ask (lower is better). <em>Break-even move</em>: rise needed just to cover costs. <em>Day position</em>: 0% = buying at today's low, 100% = at today's high.</dd>
+        <dt>Per-stock results</dt><dd>The full numbers per stock. Click a column header to sort.</dd>
+        <dt>Dividend timeline</dt><dd>The shaded band is the time you hold. Filled dots are dividends you receive; hollow dots come after you've sold.</dd>
+        <dt>Budget split</dt><dd>How to divide your total budget across the plan by weight, with each stock above the minimum order.</dd>
+        <dt>Income target</dt><dd>Set a monthly income in Settings to see how many shares of each stock would pay it.</dd>
+      </dl>
+    </section>
+
+    <section class="panel" id="g-settings">
+      <h2>7. Changing fees and settings</h2>
+      <p>Open <a href="#settings-panel" data-goto="dashboard">Settings</a> at the bottom of the Dashboard. Results update as soon as you change a value.</p>
+      <ul>
+        <li><strong>Fee per side</strong>: broker + exchange fee (incl. VAT), charged on the buy and again on the sell.</li>
+        <li><strong>DFM flat fee</strong>: fixed AED amount added to every DFM trade.</li>
+        <li><strong>Custody fee</strong>: yearly % for holding the shares, pro-rated by months.</li>
+        <li><strong>Holding periods</strong> and <strong>price-change scenarios</strong>: the rows and columns of the decision matrix.</li>
+        <li><strong>Minimum order</strong>, <strong>budget</strong> and <strong>monthly income target</strong>: used by the checks, Budget split and Income target.</li>
+      </ul>
+      <p class="hint">Settings apply to every plan.</p>
+    </section>
+
+    <section class="panel" id="g-psx">
+      <h2>8. Pakistan stocks (PSX)</h2>
+      <p>You can mix Pakistan Stock Exchange shares with UAE shares, or keep them in their own plan (e.g. "Plan PSX") to compare.</p>
+      <ol>
+        <li>In <a href="#holdings" data-goto="dashboard">Add a stock</a>, choose <strong>PSX</strong> as the exchange. The price labels switch to <strong>PKR</strong>.</li>
+        <li>Type the ask, bid and dividend per share <strong>in rupees</strong>, as shown in your Pakistani broker app.</li>
+        <li>Enter the quantity as shares, or as an <strong>AED amount</strong>: it is converted to rupees to work out the shares.</li>
+      </ol>
+      <p>All results are in AED, so you can compare PSX with DFM and ADX directly. In <a href="#settings-panel" data-goto="dashboard">Settings → Pakistan Stock Exchange</a> you can change:</p>
+      <ul>
+        <li><strong>PKR per 1 AED</strong>: the exchange rate. Update it when the rate moves; the dashboard does not fetch it.</li>
+        <li><strong>PSX fee per side</strong>: brokerage plus exchange and government charges, as % of the trade. There is no flat fee.</li>
+        <li><strong>Dividend tax</strong>: withheld from each dividend (15% for tax filers; higher for non-filers).</li>
+        <li><strong>Capital gains tax</strong>: taken from the profit when you sell at a gain. No tax on a loss.</li>
+        <li><strong>PSX custody fee</strong> and <strong>minimum order</strong>: set to 0 if your broker has none.</li>
+      </ul>
+      <p class="hint">The default rates are rough assumptions. Check your broker's fee sheet and current tax rules, and remember that a falling rupee lowers your AED return; that is not modelled.</p>
+    </section>
+
+    <section class="panel" id="g-save">
+      <h2>9. Saving, backup and moving devices</h2>
+      <ul>
+        <li>Your stocks and settings <strong>save automatically</strong> in this browser. They stay on this device only.</li>
+        <li><strong>Download holdings.json</strong> makes a backup file. <strong>Upload JSON / CSV</strong> loads it back, for example on your phone. Uploading replaces the current stocks.</li>
+        <li><strong>Download results CSV</strong> saves the current scenario for Excel. <strong>Print</strong> gives a clean printable page.</li>
+        <li>Clearing your browser data erases saved stocks, so keep a backup.</li>
+        <li>The <strong>☀ / ☾ Dark mode</strong> button switches between light and dark themes. Your choice is remembered.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="g-terms">
+      <h2>10. Words used on this page</h2>
+      <dl class="guide-dl">
+        <dt>Ask</dt><dd>Lowest price a seller accepts right now. You pay this when you buy at market.</dd>
+        <dt>Bid</dt><dd>Highest price a buyer offers right now. Roughly what you'd get if you sold immediately.</dd>
+        <dt>Spread</dt><dd>Ask − bid. A hidden cost of buying and selling straight away.</dd>
+        <dt>Limit price</dt><dd>The price you set on a limit order. The page uses it instead of the ask if set.</dd>
+        <dt>Ex-dividend date</dt><dd>You must own the shares <em>before</em> this date to receive the dividend.</dd>
+        <dt>Pay date</dt><dd>When the dividend cash reaches your account.</dd>
+        <dt>Custody fee</dt><dd>A yearly charge for holding shares in your account.</dd>
+        <dt>Break-even</dt><dd>The price rise needed just to cover fees and the spread.</dd>
+      </dl>
+      <p><a href="#" data-goto="dashboard">← Back to the dashboard</a></p>
+    </section>
+   </div>
+  </main>
+
+  <dialog id="stock-dialog" aria-labelledby="dialog-title">
+    <form id="stock-form" method="dialog" novalidate>
+      <h2 id="dialog-title">Stock</h2>
+      <div class="form-grid">
+        <label>Plan name * <input type="text" name="plan" maxlength="60" required list="plan-list"></label>
+        <datalist id="plan-list"></datalist>
+        <label>Stock name * <input type="text" name="name" maxlength="60" required></label>
+        <label>Exchange * <select name="exchange" required></select></label>
+        <label>Buy date * <input type="date" name="buyDate" required></label>
+        <label>Bid price (AED) * <input type="number" name="bid" step="any" min="0" required></label>
+        <label>Ask price (AED) * <input type="number" name="ask" step="any" min="0" required></label>
+        <label>Open price (AED) <input type="number" name="open" step="any" min="0"></label>
+        <label>Limit price (AED) <input type="number" name="limitPrice" step="any" min="0" placeholder="defaults to ask"></label>
+        <label>Day low (AED) <input type="number" name="dayLow" step="any" min="0"></label>
+        <label>Day high (AED) <input type="number" name="dayHigh" step="any" min="0"></label>
+        <fieldset class="qty">
+          <legend data-help="qty">Quantity *</legend>
+          <label class="inline"><input type="radio" name="qtyUnit" value="shares" checked> Shares</label>
+          <label class="inline"><input type="radio" name="qtyUnit" value="amount"> Amount (AED)</label>
+          <input type="number" name="qty" step="any" min="0" aria-label="Quantity value" required>
+        </fieldset>
+        <label>Target sell price (AED) <input type="number" name="targetSellPrice" step="any" min="0"></label>
+        <label>Budget weight <input type="number" name="weight" step="any" min="0" placeholder="1"></label>
+      </div>
+      <fieldset>
+        <legend data-help="dividends">Dividends</legend>
+        <table class="data-table div-table">
+          <thead><tr><th scope="col" data-help="divExDate">Ex-date</th><th scope="col" data-help="divPayDate">Pay date</th><th scope="col" data-help="divAmount">AED per share</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
+          <tbody id="div-rows"></tbody>
+        </table>
+        <button type="button" class="btn" id="add-div">Add dividend</button>
+      </fieldset>
+      <ul class="field-errors" id="stock-errors" aria-live="assertive"></ul>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="cancel-stock">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-stock">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Estimates only, based on user-entered prices and assumed fees. This isn't financial advice.</p>
+      <p class="sub">All calculation runs in your browser. No data leaves this page.</p>
+    </div>
+  </footer>
+</body>
+</html>

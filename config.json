@@ -1,0 +1,40 @@
+{
+  "storageKey": "uae-dividend-dashboard:v1",
+  "defaultDataUrl": "data/holdings.json",
+  "exchanges": ["ADX", "DFM", "NASDAQ_DUBAI", "PSX"],
+  "flatFeeExchanges": ["DFM"],
+  "psxExchanges": ["PSX"],
+  "baseCurrency": "AED",
+  "currencyByExchange": { "PSX": "PKR" },
+  "holdOptionsMonths": [3, 6, 12, 24, 36],
+  "defaultHoldMonths": 6,
+  "defaultScenarioPct": 0,
+  "defaultSettings": {
+    "holdsMonths": [3, 6, 12],
+    "scenariosPct": [-10, -5, 0, 5, 10],
+    "feePerSidePct": 0.16,
+    "dfmFlatFeeAed": 10.5,
+    "custodyPctYear": 0.105,
+    "minOrderAed": 5000,
+    "budgetAed": 40000,
+    "monthlyIncomeTargetAed": null,
+    "pkrPerAed": 76.5,
+    "psxFeePerSidePct": 0.2,
+    "psxCustodyPctYear": 0,
+    "psxDividendTaxPct": 15,
+    "psxCgtPct": 15,
+    "psxMinOrderAed": 0
+  },
+  "validation": {
+    "nameMin": 1,
+    "nameMax": 60,
+    "planMax": 60
+  },
+  "display": {
+    "locale": "en-US",
+    "aedDecimals": 0,
+    "priceDecimals": 2,
+    "pctDecimals": 2,
+    "dividendMaxDecimals": 5
+  }
+}
